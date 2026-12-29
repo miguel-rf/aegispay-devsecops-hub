@@ -1,39 +1,50 @@
 # ADR-001: Delimitación del alcance normativo europeo (DORA, CRA, NIS2 y ENS)
 
-* **Estado:** Aceptado
+* **Estado:** Aceptado (revisión v1.1 — diciembre 2026)
 * **Fecha:** 2026-12-29
 * **Afecta a:** Todo el ecosistema AegisPay (Repos 0–5)
 
+> **Supuesto de laboratorio:** AegisPay es un laboratorio con datos sintéticos. Para evaluar **DORA** se simula una **entidad de pago autorizada en España** (sujeta a supervisión del Banco de España). Para evaluar el **CRA** se modela la distribución comercial de `aegispay-cli` y `pkg/sdk` (versión objetivo `1.0.0`, puesta a disposición de comercios de la UE en su fase comercial simulada) y se documenta el papel de la API en sus funciones. Las obligaciones se evalúan por entidad, producto, versión y fecha de comercialización. Las evidencias técnicas acreditan controles concretos dentro del laboratorio.
+
 ---
 
-## Contexto
+## Contexto y fuentes primarias
 
-En las ofertas de DevSecOps y Cloud Security en España y Europa se mencionan habitualmente **DORA**, **EU Cyber Resilience Act (CRA)**, **NIS2** y el **Esquema Nacional de Seguridad (ENS)** como si fueran intercambiables. Sin embargo, aplicar cualquiera de ellas sin rigor jurídico genera errores graves de arquitectura:
+1. **DORA ([Reglamento (UE) 2022/2554](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32022R2554), arts. 2, 12 y 19):**
+   * Un simple procesador técnico queda fuera de ámbito según criterios de la EBA; una **entidad de pago autorizada** sí entra plenamente en el art. 2 de DORA.
+   * Los requisitos técnicos concretos de seguridad TIC se desarrollan en el **[Reglamento Delegado (UE) 2024/1774](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202401774#page=15)** (*RTS de gestión de riesgos TIC*):
+     * **Art. 10 (Gestión de vulnerabilidades):** escaneo automatizado como mínimo semanal en funciones críticas.
+     * **Art. 12 (Logging y detección):** registro de eventos de control de acceso y protección de los logs frente a alteraciones o borrados *(distinto del Art. 12 del Reglamento DORA base, relativo a copias de seguridad y recuperación)*.
+     * **Art. 17 (Gestión de cambios):** segregación entre quien solicita y quien aprueba cambios *(limitación declarada: al ser un portfolio individual de un solo autor, se documenta el flujo mediante PRs y CI obligatorio reconociendo la limitación organizativa)*.
+   * Los criterios de clasificación de incidentes graves figuran en el **[Reglamento Delegado (UE) 2024/1772](https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=OJ%3AL_202401772#page=7)** (arts. 6, 8 y 9) y los plazos de notificación en el **[Reglamento Delegado (UE) 2025/301](https://eur-lex.europa.eu/eli/reg_del/2025/301/oj/spa)** (art. 5) junto al [trámite del Banco de España](https://sedeelectronica.bde.es/sede/es/tramites/notificacion-incidentes-graves-ciberamenazas-importantes-p314.html).
 
-1. Una API pura de pagos ofrecida como SaaS suele quedar fuera del CRA salvo que opere como *Remote Data Processing Solution (RDPS)* esencial para un producto con elementos digitales.
-2. La **Comunicación de la Comisión Europea C/2026/6013** (publicada el 17 de noviembre de 2026) ilustra expresamente esta frontera con el ejemplo de una aplicación bancaria: la API directa necesaria para el cliente puede ser RDPS bajo CRA, mientras que los sistemas contables internos segregados en segundo plano permanecen bajo DORA y no entran automáticamente como RDPS.
-3. La misma guía aclara que la explotación de una dependencia de terceros en otros productos **no activa automáticamente** la obligación de notificación del fabricante bajo CRA si no existe explotación en su propio producto.
-4. A diciembre de 2026, España todavía **no ha publicado en el BOE** la ley definitiva de transposición de la Directiva NIS2 (continúa tramitándose tras el Anteproyecto de enero de 2025, con procedimiento abierto por la Comisión Europea).
+2. **EU Cyber Resilience Act — CRA ([Reglamento (UE) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng), arts. 2, 3, 14, 69 y 71) y Guía oficial CE `C/2026/6013` (17 nov. 2026):**
+   * Las obligaciones de notificación del Art. 14 se aplican desde el **11 de septiembre de 2026** (vía Plataforma Única de Notificación dirigida al CSIRT coordinador y ENISA — [CRA reporting](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting)); la aplicación general (SBOM, conformidad y marcado CE) llega el **11 de diciembre de 2027**, considerando el régimen de modificación sustancial y la excepción del art. 69 para productos comercializados antes de esa fecha.
+   * La [Guía C/2026/6013, sección 8.3.1 (ejemplo bancario)](https://publications.europa.eu/resource/cellar/dcbc848b-e227-11f1-aefc-01aa75ed71a1.0006.01/DOC_1#page=51) distingue la API directa necesaria para el cliente (potencial **RDPS** bajo art. 3(2)) de los sistemas contables internos segregados. **Matiz honesto de Semana 1–2:** mientras en `aegispay-api` la API HTTP y el ledger compartan binario y credencial de ejecución (`aegispay_app`), **se declara honestamente que el ledger comparte el mismo perímetro** hasta una eventual segregación en servicio independiente.
+   * Conforme a [C/2026/6013, apdo. 218](https://publications.europa.eu/resource/cellar/dcbc848b-e227-11f1-aefc-01aa75ed71a1.0006.01/DOC_1#page=55), la explotación de una dependencia de terceros en otros productos **no activa automáticamente** la notificación CRA del fabricante si no ha sido explotada en su producto; no obstante, como diligencia debida CRA, **debe notificarse al mantenedor del componente de terceros** la vulnerabilidad identificada aunque no esté explotada en AegisPay (reflejado en `SECURITY.md`).
+
+3. **Directiva NIS2 ([Directrices art. 4](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A52023XC0918%2801%29#page=9)) y ENS ([RD 311/2022, art. 2.3](https://www.boe.es/buscar/pdf/2022/BOE-A-2022-7191-consolidado.pdf#page=11)):**
+   * En el sector bancario, el Anexo I de NIS2 contempla **entidades de crédito**, no entidades de pago puras; además DORA actúa como *lex specialis* frente a obligaciones equivalentes. Por ello, **las políticas IaC de AegisPay se etiquetarán principalmente con artículos de DORA y del RTS 2024/1774** (junto a CIS Azure), evitando atribuir impropiamente NIS2 a la actividad de pagos.
+   * Respecto al estado nacional de NIS2 en España: la [Comisión Europea remitió a España ante el TJUE el 8 de julio de 2026](https://digital-strategy.ec.europa.eu/es/news/commission-refers-ireland-spain-france-and-netherlands-court-justice-failing-transpose-rules) por falta de transposición; no se hacen afirmaciones categóricas sobre el estado del BOE sin comprobación fechada.
+   * El **ENS** se utiliza en este laboratorio exclusivamente como **referencia técnica voluntaria** (solo resultaría exigible bajo un contrato concreto que soporte el ejercicio de competencias de una Administración Pública española, identificando entidad contratante y sistema afectado).
 
 ---
 
 ## Decisión
 
-1. **Arquitectura de doble entregable en Repo 1:** AegisPay incluye tanto el servicio de pagos (`cmd/api`) como un cliente y SDK distribuibles para comercios (`cmd/aegispay-cli` y `pkg/sdk`). Esto justifica de forma realista y jurídicamente exacta la convivencia de ambos reglamentos:
-   * **`aegispay-cli` / `pkg/sdk`:** Producto con elementos digitales → **CRA** (notificación activa desde 11 sept. 2026; SBOM y conformidad plena el 11 dic. 2027).
-   * **`aegispay-api` (endpoints consumidos por el CLI/SDK):** Potencial **RDPS** bajo Art. 3(2) CRA + servicio financiero bajo **DORA**.
-   * **Ledger contable interno y plataforma TIC** (PostgreSQL, AKS, ArgoCD, Vault, Grafana, Kyverno, Trivy): Gestión de riesgo TIC y resiliencia operativa bajo **DORA** (incluido Art. 12).
-2. **Separación entre detección de vulnerabilidad e incidente notificable (Repo 5):** `aegispay-sec-engine` separa `watch` (exposición y remediación vía OSV/KEV/EPSS) de `assess` y `report` (evaluación de explotación real e impacto grave, generando borradores para **revisión humana obligatoria**):
-   * **Plazos DORA:** Notificación inicial en **4 horas** desde la clasificación como incidente grave (límite general **24 horas** desde conocimiento, contemplando su excepción legal), informe intermedio en **72 horas** desde la notificación inicial, informe final en **1 mes** desde el último informe intermedio aplicable.
-   * **Plazos CRA (SRP → CSIRT coordinador + ENISA):** Alerta temprana en **24 horas** desde conocimiento, notificación en **72 horas** desde conocimiento, informe final en **14 días** tras disponibilidad de medida correctiva (vulnerabilidades explotadas) o **1 mes** desde la notificación de 72 h (incidentes graves).
-3. **Etiquetado honesto de NIS2 y ENS en políticas IaC (Repo 3):**
-   * DORA prevalece como *lex specialis* para entidades financieras frente a obligaciones equivalentes de NIS2.
-   * Las políticas OPA/Rego se referencian a artículos de la **Directiva (UE) 2022/2555** (ej. `NIS2-Dir-Art21`), sin inventar artículos de una ley española inexistente.
-   * Los controles **ENS** (RD 311/2022) se documentan como marco de referencia aplicable cuando el proveedor opera sistemas o servicios para el sector público español.
+1. **Delimitación por componente (estado actual vs. evolución):**
+   * `aegispay-cli` y `pkg/sdk`: producto con elementos digitales (**CRA** — acompañados de `LICENSE`, `SECURITY.md`, divulgación coordinada y horizonte de soporte de 5 años en el modelo comercial simulado).
+   * `aegispay-api` (incluyendo ledger mientras comparta binario y rol `aegispay_app`): servicio de entidad de pago autorizada bajo **DORA + RTS 2024/1774** y potencial **RDPS** bajo **CRA** para las funciones esenciales del CLI/SDK.
+   * Plataforma TIC (PostgreSQL, Azure/AKS, ArgoCD, Vault, Grafana, Kyverno, Trivy): gestión de riesgo TIC y resiliencia operativa bajo **DORA** (Art. 12 del Reglamento base + RTS 2024/1774).
+2. **Separación de responsabilidades en `aegispay-sec-engine` (Repo 5):**
+   * `gate` / `watch`: priorización técnica de vulnerabilidades (nunca emite notificaciones legales automáticas).
+   * `assess` / `report`: evaluación formal de criterios de gravedad (2024/1772) y explotación real (`C/2026/6013`), produciendo borradores trazables para **revisión humana obligatoria** con estos plazos exactos:
+     * **DORA (Reg. Delegado 2025/301, art. 5):** Notificación inicial en **4 h** desde clasificación como grave con límite general de **24 h** desde conocimiento (si la clasificación ocurre después de las primeras 24 h, aplica el plazo de 4 h desde esa clasificación); informe intermedio en **72 h** desde la notificación inicial; informe final en **1 mes** desde el último informe intermedio aplicable.
+     * **CRA (Art. 14):** Alerta temprana en **24 h** desde conocimiento; notificación en **72 h** desde conocimiento; informe final en **14 días** tras disponibilidad de medida correctiva (vulnerabilidades explotadas) o **1 mes** desde la notificación de 72 h (incidentes graves).
 
 ---
 
 ## Consecuencias
 
-* **Positivas:** El motor regulatorio y los controles técnicos resisten preguntas exigentes tanto de ingenieros de seguridad como de perfiles GRC/Compliance europeos.
-* **Compromiso:** El motor `assess`/`report` no sustituye al CISO ni al equipo legal; produce borradores estructurados, trazables y auditables destinados a revisión humana.
+* **Positivas:** Elimina imprecisiones regulatorias habituales en portfolios DevSecOps, enlaza artículos reales del DOUE/BOE y declara con honestidad el alcance de laboratorio y las limitaciones de un proyecto individual.
+* **Compromiso:** El motor `assess`/`report` es una herramienta de apoyo y trazabilidad; la calificación legal y el envío oficial ante el Banco de España o la plataforma única de ENISA/CSIRT corresponden siempre a responsables humanos.
