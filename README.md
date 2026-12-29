@@ -61,7 +61,7 @@ AegisPay es un laboratorio con datos sintéticos. Para evaluar **DORA** se simul
 | **2** | Pod privilegiado o con `hostPath` | Kyverno `ValidatingPolicy` (CEL Restricted) | ⏳ Pendiente (Sem. 7–8) | — |
 | **3** | Conexión saliente desde PostgreSQL a internet | `NetworkPolicy` sobre Cilium/Calico | ⏳ Pendiente (Sem. 7–8) | — |
 | **4** | Comportamiento anómalo en runtime (pod canario) | Falco eBPF → Loki/Grafana | ⏳ Pendiente (Sem. 9–10) | — |
-| **5** | Reintento concurrente + claves distintas + FKs compuestas + rol mínimo `aegispay_app` + `SDK → HTTP → PG17` | Ledger ACID, `ReconcileLedger`, anti-BOLA y CI GitHub Actions | 🟡 Verificando en CI | Pendiente de enlazar run SHA |
+| **5** | Reintento concurrente + claves distintas + FKs compuestas + trigger diferido + rol mínimo `aegispay_app` + `SDK → HTTP → PG17` | Ledger ACID, `ReconcileLedger`, anti-BOLA, `govulncheck`, Betterleaks v2.0.3 y `distroless/static-debian13:nonroot` | ✅ Verificado en CI (2026-12-29 · PG17 + Go 1.27 · `govulncheck`: 0 vulns · Betterleaks: 506 reglas, `10/1` · Imagen: `nonroot:nonroot`, 5,01 MB) | [Commit `51b72a74`](https://github.com/miguel-rf/aegispay-api/commit/51b72a74679634aeb59ed2073dd290c9c2d540f6) · [CI Run `#52492693525`](https://github.com/miguel-rf/aegispay-api/actions/runs/52492693525) |
 | **6** | Rotación y expiración de credenciales PostgreSQL (incluido cierre abrupto) | Vault Agent Injector (`revokeOnShutdown` + TTL corto) | ⏳ Pendiente (Sem. 9–10) | — |
 | **7** | Pérdida simulada de base de datos + conciliación `ReconcileLedger` | Resiliencia DORA Art. 12 (**RTO / RPO medidos**) | ⏳ Pendiente (Sem. 9–10) | — |
 | **8** | Interrupción controlada del servicio de pagos | `aegispay-sec-engine assess` + `report` (borrador DORA) | ⏳ Pendiente (Sem. 13–14) | — |
